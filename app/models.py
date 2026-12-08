@@ -108,6 +108,10 @@ class ServiceEntryResponse(BaseModel):
     kommentar: Optional[str] = None
     status: str
     created_at: Any
+    # fA-2734: wer die Zeile angelegt hat (Geraetename beim Geraete-Weg, sonst NULL).
+    # Bewusst OHNE Vorgabe: fehlt die Spalte in einer Abfrage, scheitert die Antwort laut,
+    # statt still NULL auszuliefern.
+    angelegt_von: Optional[str]
 
 
 class ServiceEntryCreateRequest(BaseModel):

@@ -17,7 +17,9 @@ from fastapi import HTTPException
 from app import device_auth
 from app.db import async_session_factory
 from app.db_utils import fetch_one
-from app.routes_device import Aenderung, Stapel, aendern, anlegen
+from app.routes_device import Aenderung, Stapel, _provider_id, aendern, anlegen, offene_leistungen
+from app.routes_invoices import list_open_service_entries
+from app.routes_service_entries import list_entries
 
 FEHLER = []
 
@@ -114,6 +116,29 @@ async def db_teil():
                                    "count(*) AS n FROM invoice.service_entry_aenderung WHERE service_entry_id=:i AND von='test'", {"i": eid})
             pruefe(r["n"] == 2 and r["z"] == "leistungsdatum:2026-01-05>2026-08-05 kommentar:Test A>-",
                    f"Spur: genau 2 Zeilen (Datum, Kommentar geleert), keine fuer Wiederholung/409/422/404 -> {r['z']}")
+            # ---- fA-2734: angelegt_von in den Leseantworten ----
+            # Eine Zeile wie vor dem 26.11.: ohne angelegt_von. Sie muss als NULL herauskommen;
+            # tragen alle Zeilen denselben Wert, ist ein Vorgabewert ausgeliefert (Kontrollfall).
+            await fetch_one(s, "INSERT INTO invoice.service_entries (customer_id, provider_id, service_id, leistungsdatum, menge, faktor, status) "
+                               "SELECT customer_id, provider_id, service_id, DATE '2026-01-09', 1, 1, 'open' FROM invoice.service_entries "
+                               "WHERE customer_id=:c LIMIT 1 RETURNING id", {"c": cid})
+            ms = await _provider_id(s, "MS")
+
+            def herkunft(zeilen):
+                fehlt = sum(1 for z in zeilen if "angelegt_von" not in z)
+                return fehlt, sorted({str(z.get("angelegt_von")) for z in zeilen})
+
+            geraet_weg = await offene_leistungen(customer_id=cid, provider_code="MS", geraet=None, session=s)
+            fehlt, werte = herkunft(geraet_weg["positionen"])
+            pruefe(fehlt == 0 and werte == ["None", "test"], f"Geraete-Weg GET: angelegt_von in jeder Zeile, Geraet UND NULL -> fehlt {fehlt}, Werte {werte}")
+            alt = await list_entries(provider_code="MS", customer_id=cid, openemr_pid=None, status="open",
+                                     from_date=None, to_date=None, session=s)
+            fehlt, werte = herkunft([z.model_dump() for z in alt])
+            pruefe(fehlt == 0 and werte == ["None", "test"], f"GET /service-entries: angelegt_von in jeder Zeile, Geraet UND NULL -> fehlt {fehlt}, Werte {werte}")
+            offen = await list_open_service_entries(cid, "MS", s)
+            fehlt, werte = herkunft([z.model_dump() for z in offen])
+            pruefe(fehlt == 0 and werte == ["None", "test"], f"GET /customers/{{id}}/open-service-entries: dito -> fehlt {fehlt}, Werte {werte}")
+            pruefe(ms > 0, "Provider MS aufgeloest")
         finally:
             await s.rollback()
     async with async_session_factory() as s:

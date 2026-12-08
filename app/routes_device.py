@@ -280,7 +280,8 @@ async def offene_leistungen(
         session,
         """
         SELECT se.id, sm.nummer AS service_nummer, se.leistungsdatum, se.menge, se.faktor,
-               sm.standard_einzelpreis AS einzelpreis, se.kommentar, se.created_at
+               sm.standard_einzelpreis AS einzelpreis, se.kommentar, se.created_at,
+               se.angelegt_von
           FROM invoice.service_entries se
           JOIN invoice.services_master sm ON sm.id = se.service_id
          WHERE se.customer_id = :c AND se.provider_id = :p AND se.status = 'open'

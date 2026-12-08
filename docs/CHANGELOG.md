@@ -1,6 +1,10 @@
 # Dokument: CHANGELOG
-# Version: v1.9.0
-# Letzte Änderung: 2026-11-25
+# Version: v1.10.2
+# Letzte Änderung: 2026-12-08
+
+## v1.10.2 - 2026-12-08
+- `angelegt_von` steht jetzt in den Leseantworten (fA-2734): `GET /service-entries`, `GET /customers/{id}/open-service-entries`, `GET /api/invoice/service-entries/device`. Gerätename oder `null` (vor dem 26.11.2026 oder alter Weg). Das Antwortmodell hat für das Feld keine Vorgabe: fehlt die Spalte in einer Abfrage, scheitert die Antwort laut.
+- Die Einträge zu v1.10.0 (Schreibriegel, fA-2302) und v1.10.1 (`angelegt_von` beim Anlegen, Änderungs-Spur) stehen in `docs/api.md` und in der Git-Historie.
 
 ## v1.9.0 - 2026-11-25
 - Neu (v2 der Agenten-Schnittstelle): `PATCH /api/invoice/service-entries/device/{id}` (Scope `invoice:write`). Ändert nur `leistungsdatum` und/oder `kommentar` eines **offenen** Postens. Der Aufrufer nennt Kunde, Provider und in `vorher` den Wert, den er ersetzt. Weicht der Stand ab, gibt es 409 `vorher_weicht_ab` mit Ist und keine Änderung. Ein fremder oder unbekannter Posten ergibt 404, ein abgerechneter 409 `nicht_offen`. Kein Löschen.

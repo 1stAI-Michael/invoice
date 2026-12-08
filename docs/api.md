@@ -79,6 +79,12 @@ curl -X POST http://localhost:8000/workflow/invoices/draft-from-service-entries 
 - Einen Platzhalter-Scope `*` gibt es nicht mehr. Jeder Scope muss namentlich am Gerät stehen.
 - **Zwischenspeicher:** Ein positives Prüfergebnis von flows-api wird 60 s gemerkt (`INVOICE_TOKEN_CACHE_SECONDS`). Ein entwerteter Ausweis kann deshalb bis zu 60 s weiter schreiben. „Entwertet“ heißt also nicht „sofort dicht“.
 
+## Herkunft je Zeile (v1.10.2, fA-2734)
+
+- Jede Leseantwort mit Leistungszeilen trägt `angelegt_von`: `GET /service-entries`, `GET /customers/{id}/open-service-entries` und `GET /api/invoice/service-entries/device` (in `positionen`), dazu die Antworten von `POST`/`PATCH /service-entries`.
+- Der Wert ist der Gerätename, wenn die Zeile über die Agenten-Schnittstelle angelegt wurde. `null` heißt: vor dem 26.11.2026 oder über einen alten Weg angelegt. `null` wird nicht ersetzt und nicht ausgeblendet.
+- Die Spalte ist ein Hinweis, kein Nachweis, solange die Datenbankrolle der API sie ändern darf (fA-2712).
+
 ## Agenten-Schnittstelle (v1.8.0, fA-2245)
 
 Damit legen Schienen offene Leistungen an, ohne Schreibzugang auf die Datenbank. Es geht nur das, nichts weiter.
